@@ -45,6 +45,15 @@
       <p id="home-error" class="error center" role="alert" hidden></p>
     </section>
 
+    <!-- Subjects -->
+    <section id="screen-subjects" hidden>
+      <h2>Choose a subject</h2>
+      <p class="muted">Each quiz uses your Settings for time and number of questions. Subjects with fewer questions give a shorter quiz.</p>
+      <div id="subject-list" class="stack"></div>
+      <p id="subjects-error" class="error" role="alert" hidden></p>
+      <div class="row"><button type="button" class="back">Back</button></div>
+    </section>
+
     <!-- Settings -->
     <section id="screen-settings" hidden>
       <h2>Settings</h2>
@@ -86,11 +95,13 @@
     <section id="screen-result" hidden>
       <h2>RESULT</h2>
       <p id="result-score" class="big-score"></p>
+      <p id="result-subject" class="muted center"></p>
       <p id="result-points" class="center"></p>
       <p id="result-note" class="muted center" hidden></p>
       <ol id="result-review" class="review"></ol>
       <div class="row">
         <button type="button" id="result-again" class="primary">Try Again</button>
+        <button type="button" id="result-subjects">Change subject</button>
         <button type="button" id="result-quit">Quit</button>
       </div>
       <p id="result-error" class="error center" role="alert" hidden></p>
@@ -101,7 +112,7 @@
       <h2>Scores</h2>
       <h3>Your recent results</h3>
       <table id="history-table">
-        <thead><tr><th>When</th><th>Correct</th><th>Points</th></tr></thead>
+        <thead><tr><th>When</th><th>Subject</th><th>Correct</th><th>Points</th></tr></thead>
         <tbody></tbody>
       </table>
       <p id="history-empty" class="muted" hidden>No scored games yet. Enable scoring in Settings and play one.</p>
@@ -146,8 +157,9 @@
           <div class="opt-row"><input type="radio" name="q-correct" value="2" aria-label="Option 3 is correct"><input id="q-opt-2" maxlength="120" placeholder="Option 3 (optional)"></div>
           <div class="opt-row"><input type="radio" name="q-correct" value="3" aria-label="Option 4 is correct"><input id="q-opt-3" maxlength="120" placeholder="Option 4 (optional)"></div>
         </fieldset>
-        <label>Category (optional)
-          <input id="q-category" maxlength="40">
+        <label>Subject
+          <input id="q-category" maxlength="40" list="subject-options" placeholder="Pick an existing one or type a new subject" required>
+          <datalist id="subject-options"></datalist>
         </label>
         <p id="q-error" class="error" role="alert" hidden></p>
         <div class="row">

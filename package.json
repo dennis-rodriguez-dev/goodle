@@ -1,14 +1,17 @@
 {
   "name": "goodle-dynamic",
-  "version": "1.0.0",
-  "description": "A dynamic, database-backed timed trivia quiz (goodle-style) with accounts, saved scores and an admin question editor.",
+  "version": "2.0.0",
+  "description": "A dynamic, PostgreSQL-backed timed trivia quiz (goodle-style) with accounts, subjects, saved scores and an admin question editor.",
   "main": "server.js",
   "scripts": {
-    "start": "node --disable-warning=ExperimentalWarning server.js",
-    "test": "node --disable-warning=ExperimentalWarning --test \"test/*.test.js\""
+    "start": "node server.js",
+    "test": "node --test \"test/*.test.js\""
+  },
+  "dependencies": {
+    "pg": "^8.13.0"
   },
   "engines": {
-    "node": ">=22.13"
+    "node": ">=20"
   },
   "license": "MIT",
   "private": true

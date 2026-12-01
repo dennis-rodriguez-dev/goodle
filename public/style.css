@@ -132,6 +132,10 @@ button.danger { color: var(--bad); }
 .tab { flex: 1; border: none; background: transparent; color: var(--muted); }
 .tab.active { background: var(--card); color: var(--text); box-shadow: 0 1px 2px rgba(16, 24, 40, 0.12); }
 
+/* subjects */
+.subject { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; text-align: left; }
+.subject .count { font-weight: 400; font-size: 0.85rem; opacity: 0.8; white-space: nowrap; }
+
 /* quiz */
 .quiz-head { display: flex; justify-content: space-between; align-items: baseline; color: var(--muted); font-weight: 600; margin-bottom: 8px; }
 .timer { font-variant-numeric: tabular-nums; font-size: 1.4rem; color: var(--text); }

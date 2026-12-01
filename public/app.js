@@ -9,6 +9,7 @@
   let quiz = null;
   let authMode = 'login';
   let lastScreen = 'home';
+  let lastSubject = ''; // '' means mixed (all subjects)
 
   // ---------- helpers ----------
   function show(name) {
@@ -82,10 +83,10 @@
     return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
   };
 
-  function fmtDate(sqliteUtc) {
-    // SQLite CURRENT_TIMESTAMP is "YYYY-MM-DD HH:MM:SS" in UTC
-    const d = new Date(String(sqliteUtc).replace(' ', 'T') + 'Z');
-    return Number.isNaN(d.getTime()) ? String(sqliteUtc) : d.toLocaleString();
+  function fmtDate(iso) {
+    // The server sends ISO 8601 timestamps (UTC); show them in the viewer's local time.
+    const d = new Date(iso);
+    return Number.isNaN(d.getTime()) ? String(iso) : d.toLocaleString();
   }
 
   function goHome() {
@@ -166,7 +167,34 @@
     setMsg('feedback-error', '');
     show('feedback');
   });
-  $('btn-start').addEventListener('click', startQuiz);
+  $('btn-start').addEventListener('click', openSubjects);
+
+  // ---------- subjects ----------
+  async function openSubjects() {
+    setMsg('home-error', '');
+    setMsg('result-error', '');
+    setMsg('subjects-error', '');
+    try {
+      const data = await api('GET', '/api/subjects');
+      const list = $('subject-list');
+      list.replaceChildren();
+      const choice = (label, count, subject, primary) =>
+        el(
+          'button',
+          {
+            type: 'button',
+            class: `subject${primary ? ' primary' : ''}`,
+            onclick: () => startQuiz(subject),
+          },
+          [el('span', { text: label }), el('span', { class: 'count', text: `${count} questions` })]
+        );
+      list.append(choice('Mixed (all subjects)', data.totalQuestions, '', true));
+      for (const s of data.subjects) list.append(choice(s.name, s.count, s.name, false));
+      show('subjects');
+    } catch (err) {
+      setMsg(lastScreen === 'result' ? 'result-error' : 'home-error', err.message);
+    }
+  }
 
   // ---------- settings ----------
   async function openSettings() {
@@ -209,13 +237,18 @@
   });
 
   // ---------- quiz ----------
-  async function startQuiz() {
+  async function startQuiz(subject) {
+    subject = typeof subject === 'string' ? subject : lastSubject;
     setMsg('home-error', '');
     setMsg('result-error', '');
+    setMsg('subjects-error', '');
+    const from = lastScreen;
     try {
-      const data = await api('POST', '/api/quiz/start', {});
+      const data = await api('POST', '/api/quiz/start', { subject });
+      lastSubject = data.subject || '';
       quiz = {
         attemptId: data.attemptId,
+        subject: lastSubject,
         questions: data.questions,
         secondsPer: data.secondsPerQuestion,
         scoring: data.scoring,
@@ -230,15 +263,16 @@
       show('quiz');
       renderQuestion();
     } catch (err) {
-      // Could be launched from the home or result screen.
-      setMsg(lastScreen === 'result' ? 'result-error' : 'home-error', err.message);
+      // Could be launched from the subjects or result screen.
+      setMsg(from === 'result' ? 'result-error' : from === 'subjects' ? 'subjects-error' : 'home-error', err.message);
     }
   }
 
   function renderQuestion() {
     const item = quiz.questions[quiz.idx];
     quiz.selected = null;
-    $('quiz-progress').textContent = `Question ${quiz.idx + 1} / ${quiz.questions.length}`;
+    const label = quiz.subject || 'Mixed';
+    $('quiz-progress').textContent = `${label} · Question ${quiz.idx + 1} / ${quiz.questions.length}`;
     $('quiz-text').textContent = item.text;
     $('quiz-submit').disabled = true;
     $('quiz-submit').textContent = quiz.idx === quiz.questions.length - 1 ? 'Submit' : 'Submit answer';
@@ -348,6 +382,7 @@
   function renderResult(r) {
     quiz = null;
     $('result-score').textContent = `${r.correct} / ${r.total}`;
+    $('result-subject').textContent = `Subject: ${r.subject || 'Mixed (all subjects)'}`;
     $('result-points').textContent = r.scoring ? `Points: ${r.points}` : '';
     const note = $('result-note');
     if (!r.scoring) note.textContent = 'Scoring is off, so this result was not saved.';
@@ -369,7 +404,8 @@
     }
   }
 
-  $('result-again').addEventListener('click', startQuiz);
+  $('result-again').addEventListener('click', () => startQuiz(lastSubject));
+  $('result-subjects').addEventListener('click', openSubjects);
   $('result-quit').addEventListener('click', goHome);
 
   // ---------- scores ----------
@@ -383,6 +419,7 @@
         hb.append(
           el('tr', {}, [
             el('td', { text: fmtDate(r.createdAt) }),
+            el('td', { text: r.subject || 'Mixed' }),
             el('td', { text: `${r.correct} / ${r.total}` }),
             el('td', { text: String(r.points) }),
           ])
@@ -443,6 +480,10 @@
     const [qs, fb] = await Promise.all([api('GET', '/api/admin/questions'), api('GET', '/api/admin/feedback')]);
     adminQuestions = qs.questions;
     $('q-count').textContent = String(adminQuestions.length);
+    const subjectNames = [...new Set(adminQuestions.map((q) => q.category).filter(Boolean))].sort((a, b) =>
+      a.localeCompare(b)
+    );
+    $('subject-options').replaceChildren(...subjectNames.map((name) => el('option', { value: name })));
     const list = $('q-list');
     list.replaceChildren();
     for (const q of adminQuestions) {
@@ -450,7 +491,7 @@
       list.append(
         el('li', {}, [
           el('div', { text: q.text }),
-          el('div', { class: 'meta', text: `Answer: ${answerText}${q.category ? ` · ${q.category}` : ''}` }),
+          el('div', { class: 'meta', text: `Answer: ${answerText} · Subject: ${q.category || 'none'}` }),
           el('div', { class: 'actions' }, [
             el('button', { type: 'button', text: 'Edit', onclick: () => editQuestion(q) }),
             el('button', { type: 'button', class: 'danger', text: 'Delete', onclick: () => deleteQuestion(q) }),
